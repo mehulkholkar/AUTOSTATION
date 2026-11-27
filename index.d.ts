@@ -1,85 +1,61 @@
-declare namespace getRawBody {
-  export type Encoding = string | true;
-
-  export interface Options {
-    /**
-     * The expected length of the stream.
-     */
-    length?: number | string | null;
-    /**
-     * The byte limit of the body. This is the number of bytes or any string
-     * format supported by `bytes`, for example `1000`, `'500kb'` or `'3mb'`.
-     */
-    limit?: number | string | null;
-    /**
-     * The encoding to use to decode the body into a string. By default, a
-     * `Buffer` instance will be returned when no encoding is specified. Most
-     * likely, you want `utf-8`, so setting encoding to `true` will decode as
-     * `utf-8`. You can use any type of encoding supported by `iconv-lite`.
-     */
-    encoding?: Encoding | null;
+declare module "kareem" {
+  interface FilterOption {
+    /** Predicate that receives each registered hook and returns whether to run it. */
+    filter?: (hook: any) => boolean;
   }
 
-  export interface RawBodyError extends Error {
-    /**
-     * The limit in bytes.
-     */
-    limit?: number;
-    /**
-     * The expected length of the stream.
-     */
-    length?: number;
-    expected?: number;
-    /**
-     * The received bytes.
-     */
-    received?: number;
-    /**
-     * The encoding.
-     */
-    encoding?: string;
-    /**
-     * The corresponding status code for the error.
-     */
-    status: number;
-    statusCode: number;
-    /**
-     * The error type.
-     */
-    type: string;
+  interface ExecPostOptions extends FilterOption {
+    /** Error to pass to error-handling middleware. */
+    error?: Error;
+    /** Force a consistent number of arguments passed to each post hook. */
+    numCallbackParams?: number;
   }
+
+  /**
+   * Result of a `getOptions` callback: either a single `{ filter }` applied to both
+   * pre and post hooks, or separate `{ pre, post }` options.
+   */
+  type GetOptionsResult = FilterOption | { pre?: FilterOption; post?: FilterOption };
+
+  interface CreateWrapperSyncOptions {
+    /** Receives the wrapper arguments and returns options for execPreSync/execPostSync. */
+    getOptions?: (args: any[]) => GetOptionsResult;
+  }
+
+  interface CreateWrapperOptions extends Record<string, any> {
+    /** Receives the wrapper arguments and returns options for execPre/execPost. */
+    getOptions?: (args: any[]) => GetOptionsResult;
+  }
+
+  export default class Kareem {
+    static skipWrappedFunction(...args: any[]): SkipWrappedFunction;
+    static overwriteResult(...args: any[]): OverwriteResult;
+    static overwriteArguments(...args: any[]): OverwriteArguments;
+
+    pre(name: string | RegExp, fn: Function): this;
+    pre(name: string | RegExp, options: Record<string, any>, fn: Function, error?: any, unshift?: boolean): this;
+    post(name: string | RegExp, fn: Function): this;
+    post(name: string | RegExp, options: Record<string, any>, fn: Function, unshift?: boolean): this;
+    postError(name: string | RegExp, fn: Function, unshift?: boolean): this;
+    postError(name: string | RegExp, options: Record<string, any>, fn: Function, unshift?: boolean): this;
+
+    clone(): Kareem;
+    merge(other: Kareem, clone?: boolean): this;
+
+    createWrapper<T extends (...args: any[]) => any>(name: string, fn: T, context?: any, options?: CreateWrapperOptions): (...args: Parameters<T>) => Promise<Awaited<ReturnType<T>>>;
+    createWrapperSync<T extends (...args: any[]) => any>(name: string, fn: T, context?: any, options?: CreateWrapperSyncOptions): (...args: Parameters<T>) => ReturnType<T>;
+    hasHooks(name: string): boolean;
+    filter(fn: (hook: any) => boolean): Kareem;
+
+    wrap(name: string, fn: Function, context: any, args: any[], options?: CreateWrapperOptions): Promise<any>;
+
+    execPostSync(name: string, context: any, args: any[], options?: FilterOption): any[];
+    execPost(name: string, context: any, args: any[], options?: ExecPostOptions): Promise<any[]>;
+    execPreSync(name: string, context: any, args: any[], options?: FilterOption): any[];
+    execPre(name: string, context: any, args: any[], options?: FilterOption): Promise<any[]>;
+  }
+
+  class SkipWrappedFunction {}
+  class OverwriteResult {}
+  class OverwriteArguments {}
 }
-
-/**
- * Gets the entire buffer of a stream either as a `Buffer` or a string.
- * Validates the stream's length against an expected length and maximum
- * limit. Ideal for parsing request bodies.
- */
-declare function getRawBody(
-  stream: NodeJS.ReadableStream,
-  callback: (err: getRawBody.RawBodyError, body: Buffer) => void
-): void;
-
-declare function getRawBody(
-  stream: NodeJS.ReadableStream,
-  options: (getRawBody.Options & { encoding: getRawBody.Encoding }) | getRawBody.Encoding,
-  callback: (err: getRawBody.RawBodyError, body: string) => void
-): void;
-
-declare function getRawBody(
-  stream: NodeJS.ReadableStream,
-  options: getRawBody.Options,
-  callback: (err: getRawBody.RawBodyError, body: Buffer) => void
-): void;
-
-declare function getRawBody(
-  stream: NodeJS.ReadableStream,
-  options: (getRawBody.Options & { encoding: getRawBody.Encoding }) | getRawBody.Encoding
-): Promise<string>;
-
-declare function getRawBody(
-  stream: NodeJS.ReadableStream,
-  options?: getRawBody.Options
-): Promise<Buffer>;
-
-export = getRawBody;
