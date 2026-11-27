@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - authINFO | Car Information Platform</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <a href="/" class="brand-logo">
+      auth<span class="red">INFO</span>
+      <span class="brand-badge">Auto</span>
+    </a>
+
+    <div class="user-nav">
+      <span class="user-greeting">Welcome, <strong id="usernameDisplay">User</strong></span>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Statistics Overview Cards -->
+    <section class="stats-grid" id="statsSection">
+      <div class="stat-card">
+        <span class="stat-title">Total Fleet</span>
+        <span class="stat-value" id="statTotalCars">--</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Brands</span>
+        <span class="stat-value" id="statBrands">--</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Electric (EV)</span>
+        <span class="stat-value red" id="statElectric">--</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Petrol</span>
+        <span class="stat-value" id="statPetrol">--</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Diesel</span>
+        <span class="stat-value" id="statDiesel">--</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-title">Avg. Ex-Showroom</span>
+        <span class="stat-value" id="statAvgPrice" style="font-size: 1.25rem;">--</span>
+      </div>
+    </section>
+
+    <!-- Search & Filters Toolbar -->
+    <section class="toolbar-section">
+      <div class="search-box">
+        <div class="search-input-wrapper">
+          <input type="text" id="searchInput" class="form-control" placeholder="Search cars by name, brand or model (e.g. Fortuner, Thar, BMW)...">
+        </div>
+        <button id="searchBtn" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Search
+        </button>
+        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+      </div>
+
+      <div class="filters-row">
+        <div>
+          <select id="brandFilter" class="filter-select">
+            <option value="">All Brands</option>
+          </select>
+        </div>
+
+        <div>
+          <select id="fuelFilter" class="filter-select">
+            <option value="">All Fuel Types</option>
+            <option value="Petrol">Petrol</option>
+            <option value="Diesel">Diesel</option>
+            <option value="Electric">Electric</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="CNG">CNG</option>
+          </select>
+        </div>
+
+        <div>
+          <select id="bodyFilter" class="filter-select">
+            <option value="">All Body Types</option>
+            <option value="SUV">SUV</option>
+            <option value="Sedan">Sedan</option>
+            <option value="Hatchback">Hatchback</option>
+            <option value="Coupe">Coupe</option>
+            <option value="Convertible">Convertible</option>
+            <option value="MPV">MPV</option>
+            <option value="Pickup">Pickup</option>
+          </select>
+        </div>
+
+        <div>
+          <select id="transmissionFilter" class="filter-select">
+            <option value="">All Transmissions</option>
+            <option value="Manual">Manual</option>
+            <option value="Automatic">Automatic</option>
+          </select>
+        </div>
+
+        <div>
+          <select id="priceFilter" class="filter-select">
+            <option value="">Any Price Range</option>
+            <option value="0-1500000">Under ₹15 Lakh</option>
+            <option value="1500000-3000000">₹15 Lakh - ₹30 Lakh</option>
+            <option value="3000000-7500000">₹30 Lakh - ₹75 Lakh</option>
+            <option value="7500000-999999999">Above ₹75 Lakh</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cars Grid -->
+    <div id="carsGrid" class="cars-grid">
+      <!-- Loading skeletons rendered initially -->
+      <div class="car-card skeleton" style="height: 380px;"></div>
+      <div class="car-card skeleton" style="height: 380px;"></div>
+      <div class="car-card skeleton" style="height: 380px;"></div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2024 authINFO &bull; Automotive Intelligence Platform &bull; All Rights Reserved</p>
+  </footer>
+
+  <script>
+    const FALLBACK_IMG = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80";
+
+    // Format Indian Rupee currency
+    function formatINR(amount) {
+      if (!amount || isNaN(amount)) return "₹ --";
+      if (amount >= 10000000) {
+        return "₹ " + (amount / 10000000).toFixed(2) + " Cr";
+      } else if (amount >= 100000) {
+        return "₹ " + (amount / 100000).toFixed(2) + " Lakh";
+      }
+      return "₹ " + Number(amount).toLocaleString("en-IN");
+    }
+
+    // Helper to handle 401 unauthenticated redirect
+    function handleUnauthorized(res) {
+      if (res.status === 401) {
+        window.location.href = "/login.html?session=expired";
+        return true;
+      }
+      return false;
+    }
+
+    // Check user session
+    async function verifySession() {
+      try {
+        const res = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return null;
+
+        if (!res.ok) {
+          window.location.href = "/login.html";
+          return null;
+        }
+
+        const data = await res.json();
+        document.getElementById("usernameDisplay").textContent = data.user.username;
+        return data.user;
+      } catch (err) {
+        window.location.href = "/login.html";
+        return null;
+      }
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const res = await fetch("/api/cars/stats", {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return;
+
+        if (res.ok) {
+          const { stats } = await res.json();
+          document.getElementById("statTotalCars").textContent = stats.totalCars || 0;
+          document.getElementById("statBrands").textContent = stats.totalBrands || 0;
+          document.getElementById("statElectric").textContent = stats.electricCars || 0;
+          document.getElementById("statPetrol").textContent = stats.petrolCars || 0;
+          document.getElementById("statDiesel").textContent = stats.dieselCars || 0;
+          document.getElementById("statAvgPrice").textContent = formatINR(stats.averagePrice);
+        }
+      } catch (err) {
+        console.error("Error loading stats:", err);
+      }
+    }
+
+    // Load brands into filter dropdown
+    async function loadBrands() {
+      try {
+        const res = await fetch("/api/cars/brands", {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return;
+
+        if (res.ok) {
+          const { brands } = await res.json();
+          const brandSelect = document.getElementById("brandFilter");
+          brands.forEach(brand => {
+            const opt = document.createElement("option");
+            opt.value = brand;
+            opt.textContent = brand;
+            brandSelect.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        console.error("Error loading brands:", err);
+      }
+    }
+
+    // Render car cards
+    function renderCars(cars) {
+      const grid = document.getElementById("carsGrid");
+      grid.innerHTML = "";
+
+      if (!cars || cars.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 1rem; color: var(--text-muted);">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <h3>No cars found</h3>
+            <p>Try adjusting your search criteria or resetting the filters.</p>
+            <button onclick="resetFilters()" class="btn btn-secondary btn-sm">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      cars.forEach(car => {
+        const card = document.createElement("div");
+        card.className = "car-card";
+
+        const primaryImg = (car.images && car.images.length > 0 && car.images[0].url)
+          ? car.images[0].url
+          : FALLBACK_IMG;
+
+        card.innerHTML = `
+          <div class="car-card-img-wrap">
+            <span class="car-card-badge">${car.brand}</span>
+            <img class="car-card-img" src="${primaryImg}" alt="${car.carName}" loading="lazy" onerror="this.onerror=null; this.src='${FALLBACK_IMG}';">
+          </div>
+          <div class="car-card-content">
+            <h2 class="car-card-title" title="${car.carName}">${car.carName}</h2>
+            <div class="car-card-price">${formatINR(car.price)}</div>
+
+            <div class="car-card-specs">
+              <span class="spec-chip">${car.fuelType}</span>
+              <span class="spec-chip">${car.transmission}</span>
+              <span class="spec-chip">${car.power ? car.power + ' bhp' : 'N/A'}</span>
+              <span class="spec-chip">${car.bodyType}</span>
+            </div>
+
+            <div class="car-card-footer">
+              <a href="/car-details.html?id=${car._id}" class="btn btn-primary btn-sm" style="width: 100%;">
+                View Details
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </a>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // Fetch cars with active filters or search
+    async function fetchCars() {
+      const searchVal = document.getElementById("searchInput").value.trim();
+      const brandVal = document.getElementById("brandFilter").value;
+      const fuelVal = document.getElementById("fuelFilter").value;
+      const bodyVal = document.getElementById("bodyFilter").value;
+      const transVal = document.getElementById("transmissionFilter").value;
+      const priceVal = document.getElementById("priceFilter").value;
+
+      let url = "/api/cars";
+
+      // If user provided a textual search query
+      if (searchVal) {
+        url = `/api/cars/search?q=${encodeURIComponent(searchVal)}`;
+      } else {
+        const params = new URLSearchParams();
+        if (brandVal) params.append("brand", brandVal);
+        if (fuelVal) params.append("fuelType", fuelVal);
+        if (bodyVal) params.append("bodyType", bodyVal);
+        if (transVal) params.append("transmission", transVal);
+
+        if (priceVal) {
+          const [min, max] = priceVal.split("-");
+          if (min) params.append("minPrice", min);
+          if (max) params.append("maxPrice", max);
+        }
+
+        const queryString = params.toString();
+        if (queryString) {
+          url += `?${queryString}`;
+        }
+      }
+
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return;
+
+        if (res.ok) {
+          const data = await res.json();
+          renderCars(data.cars || []);
+        } else {
+          renderCars([]);
+        }
+      } catch (err) {
+        console.error("Error fetching cars:", err);
+      }
+    }
+
+    // Reset filters
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("brandFilter").value = "";
+      document.getElementById("fuelFilter").value = "";
+      document.getElementById("bodyFilter").value = "";
+      document.getElementById("transmissionFilter").value = "";
+      document.getElementById("priceFilter").value = "";
+      fetchCars();
+    }
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include"
+        });
+      } catch (e) {}
+      window.location.href = "/login.html";
+    });
+
+    // Event listeners
+    document.getElementById("searchBtn").addEventListener("click", fetchCars);
+    document.getElementById("searchInput").addEventListener("keyup", (e) => {
+      if (e.key === "Enter") fetchCars();
+    });
+    document.getElementById("resetBtn").addEventListener("click", resetFilters);
+
+    ["brandFilter", "fuelFilter", "bodyFilter", "transmissionFilter", "priceFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        document.getElementById("searchInput").value = ""; // clear text search when applying structured filters
+        fetchCars();
+      });
+    });
+
+    // Initialize page
+    (async function init() {
+      const user = await verifySession();
+      if (user) {
+        loadStats();
+        loadBrands();
+        fetchCars();
+      }
+    })();
+  </script>
+</body>
+</html>

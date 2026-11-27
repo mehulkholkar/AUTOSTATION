@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - authINFO | Car Information Platform</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="/" class="brand-logo">
+      auth<span class="red">INFO</span>
+      <span class="brand-badge">Auto</span>
+    </a>
+  </header>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Create Account</h1>
+        <p>Register to unlock specs, comparisons, and performance data.</p>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" class="form-control" placeholder="Choose a username" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" class="form-control" placeholder="name@example.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password (minimum 8 characters)</label>
+          <input type="password" id="password" class="form-control" placeholder="Create a strong password" required minlength="8" autocomplete="new-password">
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+          Register
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="/login.html">Log in here</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2024 authINFO &bull; Automotive Intelligence Platform &bull; All Rights Reserved</p>
+  </footer>
+
+  <script>
+    const form = document.getElementById("registerForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const alertBox = document.getElementById("alertBox");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!username || !email || !password) {
+        showAlert("All fields are required.", "danger");
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAlert("Please enter a valid email address.", "danger");
+        return;
+      }
+
+      if (password.length < 8) {
+        showAlert("Password must be at least 8 characters long.", "danger");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating Account...";
+
+      try {
+        const response = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          credentials: "include",
+          body: JSON.stringify({ username, email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showAlert(data.message || "Registration failed.", "danger");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Register";
+          return;
+        }
+
+        showAlert("Account created successfully! Redirecting to login...", "success");
+
+        setTimeout(() => {
+          window.location.href = "/login.html";
+        }, 1200);
+
+      } catch (err) {
+        showAlert("Network error occurred. Please try again.", "danger");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Register";
+      }
+    });
+
+    function showAlert(message, type) {
+      alertBox.textContent = message;
+      alertBox.className = `alert alert-${type}`;
+      alertBox.style.display = "block";
+    }
+  </script>
+</body>
+</html>

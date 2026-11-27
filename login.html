@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - authINFO | Car Information Platform</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="/" class="brand-logo">
+      auth<span class="red">INFO</span>
+      <span class="brand-badge">Auto</span>
+    </a>
+  </header>
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Welcome Back</h1>
+        <p>Log in to explore specifications, prices, and high-performance cars.</p>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" class="form-control" placeholder="name@example.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+          Log In
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="/register.html">Register here</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2024 authINFO &bull; Automotive Intelligence Platform &bull; All Rights Reserved</p>
+  </footer>
+
+  <script>
+    // Check if redirected due to session expiration
+    const urlParams = new URLSearchParams(window.location.search);
+    const alertBox = document.getElementById("alertBox");
+
+    if (urlParams.get("session") === "expired") {
+      alertBox.textContent = "Your session has expired. Please log in again to continue.";
+      alertBox.className = "alert alert-info";
+      alertBox.style.display = "block";
+    }
+
+    // Auto-check if user is already logged in
+    fetch("/api/auth/me", {
+      method: "GET",
+      credentials: "include"
+    })
+    .then(res => {
+      if (res.ok) {
+        window.location.href = "/index.html";
+      }
+    })
+    .catch(() => {});
+
+    const form = document.getElementById("loginForm");
+    const submitBtn = document.getElementById("submitBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!email || !password) {
+        showAlert("Please enter both email and password.", "danger");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Authenticating...";
+
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          credentials: "include",
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showAlert(data.message || "Invalid email or password.", "danger");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Log In";
+          return;
+        }
+
+        showAlert("Login successful! Redirecting to dashboard...", "success");
+
+        setTimeout(() => {
+          window.location.href = "/index.html";
+        }, 600);
+
+      } catch (err) {
+        showAlert("Network error occurred. Please try again.", "danger");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Log In";
+      }
+    });
+
+    function showAlert(message, type) {
+      alertBox.textContent = message;
+      alertBox.className = `alert alert-${type}`;
+      alertBox.style.display = "block";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Specifications - authINFO</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <a href="/" class="brand-logo">
+      auth<span class="red">INFO</span>
+      <span class="brand-badge">Auto</span>
+    </a>
+
+    <div class="user-nav">
+      <span class="user-greeting">Welcome, <strong id="usernameDisplay">User</strong></span>
+      <a href="/" class="btn btn-secondary btn-sm">Dashboard</a>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <a href="/" class="details-back-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back to Fleet Dashboard
+    </a>
+
+    <div id="loadingIndicator" class="empty-state" style="padding: 3rem 1rem;">
+      <div class="skeleton" style="height: 30px; width: 200px; margin: 0 auto 1rem;"></div>
+      <p style="color: var(--text-secondary);">Loading vehicle specifications...</p>
+    </div>
+
+    <div id="detailsContainer" style="display: none;">
+      <div class="details-layout">
+        <!-- Left Column: Gallery & Media -->
+        <div class="details-gallery">
+          <div class="hero-image-wrap">
+            <img id="heroImage" class="hero-image" src="" alt="Car Image">
+          </div>
+          <div id="thumbnailGallery" class="colors-list" style="margin-top: 0.5rem;"></div>
+        </div>
+
+        <!-- Right Column: Key Details & Pricing -->
+        <div class="details-info-card">
+          <div class="details-brand" id="carBrand">BRAND</div>
+          <h1 class="details-title" id="carName">Vehicle Name</h1>
+          <div class="details-price" id="carPrice">₹ --</div>
+          <p class="details-desc" id="carDescription">Detailed description of the vehicle.</p>
+
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+            <span class="spec-chip" id="bodyChip" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">SUV</span>
+            <span class="spec-chip" id="fuelChip" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Diesel</span>
+            <span class="spec-chip" id="transChip" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">Automatic</span>
+          </div>
+
+          <a href="/" class="btn btn-secondary" style="width: 100%;">
+            Explore Other Models
+          </a>
+        </div>
+      </div>
+
+      <!-- Full Specifications Grid -->
+      <section style="background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2rem; margin-bottom: 2rem;">
+        <h2 class="section-subtitle">Technical & Engineering Specifications</h2>
+
+        <div class="specs-grid">
+          <div class="spec-item">
+            <div class="spec-item-label">Engine / Motor</div>
+            <div class="spec-item-value" id="specEngine">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Max Power</div>
+            <div class="spec-item-value" id="specPower">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Peak Torque</div>
+            <div class="spec-item-value" id="specTorque">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Efficiency / Mileage</div>
+            <div class="spec-item-value" id="specMileage">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Top Speed</div>
+            <div class="spec-item-value" id="specTopSpeed">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Seating Capacity</div>
+            <div class="spec-item-value" id="specSeating">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Drivetrain</div>
+            <div class="spec-item-value" id="specDrive">--</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Model Year</div>
+            <div class="spec-item-value" id="specYear">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features & Available Colors -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2rem;">
+          <h2 class="section-subtitle">Key Features & Technology</h2>
+          <div class="features-list" id="featuresList"></div>
+        </div>
+
+        <div style="background-color: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 2rem;">
+          <h2 class="section-subtitle">Available Color Finishes</h2>
+          <div class="colors-list" id="colorsList"></div>
+        </div>
+      </div>
+
+      <!-- Attribution & Source Footer -->
+      <div class="attribution-footer">
+        <p><strong>Specification Source:</strong> <span id="specSource">Official Manufacturer Technical Sheet</span></p>
+        <p id="imageAttribution"><strong>Image Attribution:</strong> Photography via Unsplash Creative License</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 authINFO &bull; Automotive Intelligence Platform &bull; All Rights Reserved</p>
+  </footer>
+
+  <script>
+    const FALLBACK_IMG = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80";
+
+    function formatINR(amount) {
+      if (!amount || isNaN(amount)) return "₹ --";
+      return "₹ " + Number(amount).toLocaleString("en-IN") + " Ex-Showroom";
+    }
+
+    function handleUnauthorized(res) {
+      if (res.status === 401) {
+        window.location.href = "/login.html?session=expired";
+        return true;
+      }
+      return false;
+    }
+
+    async function verifySession() {
+      try {
+        const res = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return null;
+
+        if (!res.ok) {
+          window.location.href = "/login.html";
+          return null;
+        }
+
+        const data = await res.json();
+        document.getElementById("usernameDisplay").textContent = data.user.username;
+        return data.user;
+      } catch (err) {
+        window.location.href = "/login.html";
+        return null;
+      }
+    }
+
+    async function loadCarDetails() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const carId = urlParams.get("id");
+
+      if (!carId) {
+        document.getElementById("loadingIndicator").innerHTML = `
+          <h3>No car specified</h3>
+          <p>Please return to the dashboard and select a car.</p>
+          <a href="/" class="btn btn-secondary btn-sm">Return to Dashboard</a>
+        `;
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/cars/${carId}`, {
+          method: "GET",
+          credentials: "include"
+        });
+
+        if (handleUnauthorized(res)) return;
+
+        if (!res.ok) {
+          document.getElementById("loadingIndicator").innerHTML = `
+            <h3>Vehicle Not Found</h3>
+            <p>The requested car could not be located in the database.</p>
+            <a href="/" class="btn btn-secondary btn-sm">Return to Dashboard</a>
+          `;
+          return;
+        }
+
+        const data = await res.json();
+        const car = data.car;
+
+        document.title = `${car.carName} - authINFO Specifications`;
+        document.getElementById("carBrand").textContent = car.brand;
+        document.getElementById("carName").textContent = car.carName;
+        document.getElementById("carPrice").textContent = formatINR(car.price);
+        document.getElementById("carDescription").textContent = car.description || "Specifications and performance data.";
+
+        document.getElementById("bodyChip").textContent = car.bodyType;
+        document.getElementById("fuelChip").textContent = car.fuelType;
+        document.getElementById("transChip").textContent = car.transmission;
+
+        // Engineering specs
+        document.getElementById("specEngine").textContent = car.engineCapacity
+          ? `${car.engineCapacity} cc`
+          : (car.fuelType === "Electric" ? "Permanent Magnet Motor" : "N/A");
+        document.getElementById("specPower").textContent = car.power ? `${car.power} bhp` : "N/A";
+        document.getElementById("specTorque").textContent = car.torque ? `${car.torque} Nm` : "N/A";
+        document.getElementById("specMileage").textContent = car.mileage
+          ? `${car.mileage} ${car.mileageUnit || 'kmpl'}`
+          : "N/A";
+        document.getElementById("specTopSpeed").textContent = car.topSpeed ? `${car.topSpeed} km/h` : "N/A";
+        document.getElementById("specSeating").textContent = car.seatingCapacity ? `${car.seatingCapacity} Persons` : "5";
+        document.getElementById("specDrive").textContent = car.driveType || "FWD";
+        document.getElementById("specYear").textContent = car.manufacturingYear || "2024";
+
+        // Hero Image
+        const heroImg = document.getElementById("heroImage");
+        const primaryImgUrl = (car.images && car.images.length > 0 && car.images[0].url)
+          ? car.images[0].url
+          : FALLBACK_IMG;
+
+        heroImg.src = primaryImgUrl;
+        heroImg.onerror = function() {
+          this.onerror = null;
+          this.src = FALLBACK_IMG;
+        };
+
+        // Source and image attribution
+        if (car.specificationSource) {
+          document.getElementById("specSource").textContent = car.specificationSource;
+        }
+        if (car.images && car.images.length > 0 && car.images[0].attribution) {
+          document.getElementById("imageAttribution").innerHTML = `<strong>Image Attribution:</strong> ${car.images[0].attribution} (${car.images[0].source || 'Verified Source'})`;
+        }
+
+        // Features list
+        const featuresContainer = document.getElementById("featuresList");
+        featuresContainer.innerHTML = "";
+        if (car.features && car.features.length > 0) {
+          car.features.forEach(feat => {
+            const pill = document.createElement("span");
+            pill.className = "feature-pill";
+            pill.textContent = feat;
+            featuresContainer.appendChild(pill);
+          });
+        } else {
+          featuresContainer.innerHTML = `<span style="color: var(--text-muted);">Standard manufacturer equipment.</span>`;
+        }
+
+        // Colors list
+        const colorsContainer = document.getElementById("colorsList");
+        colorsContainer.innerHTML = "";
+        if (car.colors && car.colors.length > 0) {
+          car.colors.forEach(col => {
+            const chip = document.createElement("span");
+            chip.className = "color-chip";
+            chip.innerHTML = `
+              <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#ff3344;"></span>
+              ${col}
+            `;
+            colorsContainer.appendChild(chip);
+          });
+        } else {
+          colorsContainer.innerHTML = `<span style="color: var(--text-muted);">Standard catalog colors.</span>`;
+        }
+
+        // Hide loader, show details
+        document.getElementById("loadingIndicator").style.display = "none";
+        document.getElementById("detailsContainer").style.display = "block";
+
+      } catch (err) {
+        console.error("Error loading car details:", err);
+      }
+    }
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include"
+        });
+      } catch (e) {}
+      window.location.href = "/login.html";
+    });
+
+    // Init
+    (async function init() {
+      const user = await verifySession();
+      if (user) {
+        loadCarDetails();
+      }
+    })();
+  </script>
+</body>
+</html>
