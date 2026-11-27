@@ -1,501 +1,148 @@
-**Installation**: `npm install sift`, or `yarn add sift`
+# Punycode.js [![punycode on npm](https://img.shields.io/npm/v/punycode)](https://www.npmjs.com/package/punycode) [![](https://data.jsdelivr.com/v1/package/npm/punycode/badge)](https://www.jsdelivr.com/package/npm/punycode)
 
-## Sift is a tiny library for using MongoDB queries in Javascript
+Punycode.js is a robust Punycode converter that fully complies to [RFC 3492](https://tools.ietf.org/html/rfc3492) and [RFC 5891](https://tools.ietf.org/html/rfc5891).
 
-[![Build Status](https://secure.travis-ci.org/crcn/sift.js.png)](https://secure.travis-ci.org/crcn/sift.js)
+This JavaScript library is the result of comparing, optimizing and documenting different open-source implementations of the Punycode algorithm:
 
-<!-- [![Coverage Status](https://coveralls.io/repos/crcn/sift.js/badge.svg)](https://coveralls.io/r/crcn/sift.js)  -->
-<!-- [![Join the chat at https://gitter.im/crcn/sift.js](https://badges.gitter.im/Join%20Chat.svg)](https://gitter.im/crcn/sift.js?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge) -->
+* [The C example code from RFC 3492](https://tools.ietf.org/html/rfc3492#appendix-C)
+* [`punycode.c` by _Markus W. Scherer_ (IBM)](http://opensource.apple.com/source/ICU/ICU-400.42/icuSources/common/punycode.c)
+* [`punycode.c` by _Ben Noordhuis_](https://github.com/bnoordhuis/punycode/blob/master/punycode.c)
+* [JavaScript implementation by _some_](http://stackoverflow.com/questions/183485/can-anyone-recommend-a-good-free-javascript-for-punycode-to-unicode-conversion/301287#301287)
+* [`punycode.js` by _Ben Noordhuis_](https://github.com/joyent/node/blob/426298c8c1c0d5b5224ac3658c41e7c2a3fe9377/lib/punycode.js) (note: [not fully compliant](https://github.com/joyent/node/issues/2072))
 
-**For extended documentation, checkout http://docs.mongodb.org/manual/reference/operator/query/**
+This project was [bundled](https://github.com/joyent/node/blob/master/lib/punycode.js) with Node.js from [v0.6.2+](https://github.com/joyent/node/compare/975f1930b1...61e796decc) until [v7](https://github.com/nodejs/node/pull/7941) (soft-deprecated).
 
-## Features:
+This project provides a CommonJS module that uses ES2015+ features and JavaScript module, which work in modern Node.js versions and browsers. For the old Punycode.js version that offers the same functionality in a UMD build with support for older pre-ES2015 runtimes, including Rhino, Ringo, and Narwhal, see [v1.4.1](https://github.com/mathiasbynens/punycode.js/releases/tag/v1.4.1).
 
-- Supported operators: [\$in](#in), [\$nin](#nin), [\$exists](#exists), [\$gte](#gte), [\$gt](#gt), [\$lte](#lte), [\$lt](#lt), [\$eq](#eq), [\$ne](#ne), [\$mod](#mod), [\$all](#all), [\$and](#and), [\$or](#or), [\$nor](#nor), [\$not](#not), [\$size](#size), [\$type](#type), [\$regex](#regex), [\$where](#where), [\$elemMatch](#elemmatch)
-- Regexp searches
-- Supports node.js, and web
-- Custom Operations
-- Tree-shaking (omitting functionality from web app bundles)
+## Installation
 
-## Examples
+Via [npm](https://www.npmjs.com/):
 
-```javascript
-import sift from "sift";
+```bash
+npm install punycode --save
+```
 
-// intersecting arrays
-const result1 = ["hello", "sifted", "array!"].filter(
-  sift({ $in: ["hello", "world"] }),
-); // ['hello']
+In [Node.js](https://nodejs.org/):
 
-// regexp filter
-const result2 = ["craig", "john", "jake"].filter(sift(/^j/)); //['john','jake']
+> ⚠️ Note that userland modules don't hide core modules.
+> For example, `require('punycode')` still imports the deprecated core module even if you executed `npm install punycode`.
+> Use `require('punycode/')` to import userland modules rather than core modules.
 
-// function filter
-const testFilter = sift({
-  //you can also filter against functions
-  name: function (value) {
-    return value.length == 5;
-  },
-});
-
-const result3 = [
-  {
-    name: "craig",
-  },
-  {
-    name: "john",
-  },
-  {
-    name: "jake",
-  },
-].filter(testFilter); // filtered: [{ name: 'craig' }]
-
-// you can test *single values* against your custom sifter
-testFilter({ name: "sarah" }); //true
-testFilter({ name: "tim" }); //false
+```js
+const punycode = require('punycode/');
 ```
 
 ## API
 
-### sift(query: MongoQuery, options?: Options): Function
+### `punycode.decode(string)`
 
-Creates a filter with all the built-in MongoDB query operations.
+Converts a Punycode string of ASCII symbols to a string of Unicode symbols.
 
-- `query` - the filter to use against the target array
-- `options`
-  - `operations` - [custom operations](#custom-operations)
-  - `compare` - [custom equality](#custom-equality): `(queryValue, itemValue) => boolean`
-
-Example:
-
-```javascript
-import sift from "sift";
-
-const test = sift({ $gt: 5 });
-
-console.log(test(6)); // true
-console.log(test(4)); // false
-
-[3, 4, 5, 6, 7].filter(test); // [6, 7]
+```js
+// decode domain name parts
+punycode.decode('maana-pta'); // 'mañana'
+punycode.decode('--dqo34k'); // '☃-⌘'
 ```
 
-### createQueryTester(query: Query, options?: Options): Function
+### `punycode.encode(string)`
 
-Creates a filter function **without** built-in MongoDB query operations. This is useful
-if you're looking to omit certain operations from application bundles. See [Omitting built-in operations](#omitting-built-in-operations) for more info.
+Converts a string of Unicode symbols to a Punycode string of ASCII symbols.
 
-```javascript
-import { createQueryTester, $eq, $in } from "sift";
-const filter = createQueryTester({ $eq: 5 }, { operations: { $eq, $in } });
+```js
+// encode domain name parts
+punycode.encode('mañana'); // 'maana-pta'
+punycode.encode('☃-⌘'); // '--dqo34k'
 ```
 
-### createEqualsOperation(params: any, ownerQuery: Query, options: Options): Operation
+### `punycode.toUnicode(input)`
 
-Used for [custom operations](#custom-operations).
+Converts a Punycode string representing a domain name or an email address to Unicode. Only the Punycoded parts of the input will be converted, i.e. it doesn’t matter if you call it on a string that has already been converted to Unicode.
 
-```javascript
-import { createQueryTester, createEqualsOperation, $eq, $in } from "sift";
-const filter = createQueryTester(
-  { $mod: 5 },
-  {
-    operations: {
-      $something(mod, ownerQuery, options) {
-        return createEqualsOperation(
-          (value) => value % mod === 0,
-          ownerQuery,
-          options,
-        );
-      },
-    },
-  },
-);
-filter(10); // true
-filter(11); // false
+```js
+// decode domain names
+punycode.toUnicode('xn--maana-pta.com');
+// → 'mañana.com'
+punycode.toUnicode('xn----dqo34k.com');
+// → '☃-⌘.com'
+
+// decode email addresses
+punycode.toUnicode('джумла@xn--p-8sbkgc5ag7bhce.xn--ba-lmcq');
+// → 'джумла@джpумлатест.bрфa'
 ```
 
-## Supported Operators
+### `punycode.toASCII(input)`
 
-See MongoDB's [advanced queries](http://www.mongodb.org/display/DOCS/Advanced+Queries) for more info.
+Converts a lowercased Unicode string representing a domain name or an email address to Punycode. Only the non-ASCII parts of the input will be converted, i.e. it doesn’t matter if you call it with a domain that’s already in ASCII.
 
-### \$in
+```js
+// encode domain names
+punycode.toASCII('mañana.com');
+// → 'xn--maana-pta.com'
+punycode.toASCII('☃-⌘.com');
+// → 'xn----dqo34k.com'
 
-array value must be _\$in_ the given query:
-
-Intersecting two arrays:
-
-```javascript
-// filtered: ['Brazil']
-["Brazil", "Haiti", "Peru", "Chile"].filter(
-  sift({ $in: ["Costa Rica", "Brazil"] }),
-);
+// encode email addresses
+punycode.toASCII('джумла@джpумлатест.bрфa');
+// → 'джумла@xn--p-8sbkgc5ag7bhce.xn--ba-lmcq'
 ```
 
-Here's another example. This acts more like the \$or operator:
+### `punycode.ucs2`
 
-```javascript
-[{ name: "Craig", location: "Brazil" }].filter(
-  sift({ location: { $in: ["Costa Rica", "Brazil"] } }),
-);
+#### `punycode.ucs2.decode(string)`
+
+Creates an array containing the numeric code point values of each Unicode symbol in the string. While [JavaScript uses UCS-2 internally](https://mathiasbynens.be/notes/javascript-encoding), this function will convert a pair of surrogate halves (each of which UCS-2 exposes as separate characters) into a single code point, matching UTF-16.
+
+```js
+punycode.ucs2.decode('abc');
+// → [0x61, 0x62, 0x63]
+// surrogate pair for U+1D306 TETRAGRAM FOR CENTRE:
+punycode.ucs2.decode('\uD834\uDF06');
+// → [0x1D306]
 ```
 
-### \$nin
+#### `punycode.ucs2.encode(codePoints)`
 
-Opposite of \$in:
+Creates a string based on an array of numeric code point values.
 
-```javascript
-// filtered: ['Haiti','Peru','Chile']
-["Brazil", "Haiti", "Peru", "Chile"].filter(
-  sift({ $nin: ["Costa Rica", "Brazil"] }),
-);
+```js
+punycode.ucs2.encode([0x61, 0x62, 0x63]);
+// → 'abc'
+punycode.ucs2.encode([0x1D306]);
+// → '\uD834\uDF06'
 ```
 
-### \$exists
+### `punycode.version`
 
-Checks if whether a value exists:
+A string representing the current Punycode.js version number.
 
-```javascript
-// filtered: ['Craig','Tim']
-sift({ $exists: true })(["Craig", null, "Tim"]);
-```
+## For maintainers
 
-You can also filter out values that don't exist
+### How to publish a new release
 
-```javascript
-// filtered: [{ name: "Tim" }]
-[{ name: "Craig", city: "Minneapolis" }, { name: "Tim" }].filter(
-  sift({ city: { $exists: false } }),
-);
-```
+1. On the `main` branch, bump the version number in `package.json`:
 
-### \$gte
+    ```sh
+    npm version patch -m 'Release v%s'
+    ```
 
-Checks if a number is >= value:
+    Instead of `patch`, use `minor` or `major` [as needed](https://semver.org/).
 
-```javascript
-// filtered: [2, 3]
-[0, 1, 2, 3].filter(sift({ $gte: 2 }));
-```
+    Note that this produces a Git commit + tag.
 
-### \$gt
+1. Push the release commit and tag:
 
-Checks if a number is > value:
+    ```sh
+    git push && git push --tags
+    ```
 
-```javascript
-// filtered: [3]
-[0, 1, 2, 3].filter(sift({ $gt: 2 }));
-```
+    Our CI then automatically publishes the new release to npm, under both the [`punycode`](https://www.npmjs.com/package/punycode) and [`punycode.js`](https://www.npmjs.com/package/punycode.js) names.
 
-### \$lte
+## Author
 
-Checks if a number is <= value.
+| [![twitter/mathias](https://gravatar.com/avatar/24e08a9ea84deb17ae121074d0f17125?s=70)](https://twitter.com/mathias "Follow @mathias on Twitter") |
+|---|
+| [Mathias Bynens](https://mathiasbynens.be/) |
 
-```javascript
-// filtered: [0, 1, 2]
-[0, 1, 2, 3].filter(sift({ $lte: 2 }));
-```
+## License
 
-### \$lt
-
-Checks if number is < value.
-
-```javascript
-// filtered: [0, 1]
-[0, 1, 2, 3].filter(sift({ $lt: 2 }));
-```
-
-### \$eq
-
-Checks if `query === value`. Note that **\$eq can be omitted**. For **\$eq**, and **\$ne**
-
-```javascript
-// filtered: [{ state: 'MN' }]
-[{ state: "MN" }, { state: "CA" }, { state: "WI" }].filter(
-  sift({ state: { $eq: "MN" } }),
-);
-```
-
-Or:
-
-```javascript
-// filtered: [{ state: 'MN' }]
-[{ state: "MN" }, { state: "CA" }, { state: "WI" }].filter(
-  sift({ state: "MN" }),
-);
-```
-
-### \$ne
-
-Checks if `query !== value`.
-
-```javascript
-// filtered: [{ state: 'CA' }, { state: 'WI'}]
-[{ state: "MN" }, { state: "CA" }, { state: "WI" }].filter(
-  sift({ state: { $ne: "MN" } }),
-);
-```
-
-### \$mod
-
-Modulus:
-
-```javascript
-// filtered: [300, 600]
-[100, 200, 300, 400, 500, 600].filter(sift({ $mod: [3, 0] }));
-```
-
-### \$all
-
-values must match **everything** in array:
-
-```javascript
-// filtered: [ { tags: ['books','programming','travel' ]} ]
-[
-  { tags: ["books", "programming", "travel"] },
-  { tags: ["travel", "cooking"] },
-].filter(sift({ tags: { $all: ["books", "programming"] } }));
-```
-
-### \$and
-
-ability to use an array of expressions. All expressions must test true.
-
-```javascript
-// filtered: [ { name: 'Craig', state: 'MN' }]
-
-[
-  { name: "Craig", state: "MN" },
-  { name: "Tim", state: "MN" },
-  { name: "Joe", state: "CA" },
-].filter(sift({ $and: [{ name: "Craig" }, { state: "MN" }] }));
-```
-
-### \$or
-
-OR array of expressions.
-
-```javascript
-// filtered: [ { name: 'Craig', state: 'MN' }, { name: 'Tim', state: 'MN' }]
-[
-  { name: "Craig", state: "MN" },
-  { name: "Tim", state: "MN" },
-  { name: "Joe", state: "CA" },
-].filter(sift({ $or: [{ name: "Craig" }, { state: "MN" }] }));
-```
-
-### \$nor
-
-opposite of or:
-
-```javascript
-// filtered: [{ name: 'Joe', state: 'CA' }]
-[
-  { name: "Craig", state: "MN" },
-  { name: "Tim", state: "MN" },
-  { name: "Joe", state: "CA" },
-].filter(sift({ $nor: [{ name: "Craig" }, { state: "MN" }] }));
-```
-
-### \$size
-
-Matches an array - must match given size:
-
-```javascript
-// filtered: ['food','cooking']
-[{ tags: ["food", "cooking"] }, { tags: ["traveling"] }].filter(
-  sift({ tags: { $size: 2 } }),
-);
-```
-
-### \$type
-
-Matches a values based on the type
-
-```javascript
-[new Date(), 4342, "hello world"].filter(sift({ $type: Date })); // returns single date
-[new Date(), 4342, "hello world"].filter(sift({ $type: String })); // returns ['hello world']
-```
-
-### \$regex
-
-Matches values based on the given regular expression
-
-```javascript
-["frank", "fred", "sam", "frost"].filter(
-  sift({ $regex: /^f/i, $nin: ["frank"] }),
-); // ["fred", "frost"]
-["frank", "fred", "sam", "frost"].filter(
-  sift({ $regex: "^f", $options: "i", $nin: ["frank"] }),
-); // ["fred", "frost"]
-```
-
-### \$where
-
-Matches based on some javascript comparison
-
-```javascript
-[{ name: "frank" }, { name: "joe" }].filter(
-  sift({ $where: "this.name === 'frank'" }),
-); // ["frank"]
-[{ name: "frank" }, { name: "joe" }].filter(
-  sift({
-    $where: function () {
-      return this.name === "frank";
-    },
-  }),
-); // ["frank"]
-```
-
-**Security:** a string `$where` is compiled with `new Function`, so a query that contains one can run any code. Don't pass untrusted queries (e.g. from a request body) to sift unless you turn strings off. Function values aren't affected:
-
-```javascript
-import sift, { $where } from "sift";
-
-const test = sift(untrustedQuery, {
-  operations: {
-    $where(params, ownerQuery, options) {
-      if (typeof params !== "function") {
-        throw new Error("$where must be a function");
-      }
-      return $where(params, ownerQuery, options);
-    },
-  },
-});
-```
-
-The `sift.csp.min.js` browser build always rejects strings.
-
-### \$elemMatch
-
-Matches elements of array
-
-```javascript
-var bills = [
-  {
-    month: "july",
-    casts: [
-      {
-        id: 1,
-        value: 200,
-      },
-      {
-        id: 2,
-        value: 1000,
-      },
-    ],
-  },
-  {
-    month: "august",
-    casts: [
-      {
-        id: 3,
-        value: 1000,
-      },
-      {
-        id: 4,
-        value: 4000,
-      },
-    ],
-  },
-];
-
-var result = bills.filter(
-  sift({
-    casts: {
-      $elemMatch: {
-        value: { $gt: 1000 },
-      },
-    },
-  }),
-); // {month:'august', casts:[{id:3, value: 1000},{id: 4, value: 4000}]}
-```
-
-### \$not
-
-Not expression:
-
-```javascript
-["craig", "tim", "jake"].filter(sift({ $not: { $in: ["craig", "tim"] } })); // ['jake']
-["craig", "tim", "jake"].filter(sift({ $not: { $size: 5 } })); // ['tim','jake']
-```
-
-### Date comparison
-
-Mongodb allows you to do date comparisons like so:
-
-```javascript
-db.collection.find({ createdAt: { $gte: "2018-03-22T06:00:00Z" } });
-```
-
-In Sift, you'll need to specify a Date object:
-
-```javascript
-collection.find(
-  sift({ createdAt: { $gte: new Date("2018-03-22T06:00:00Z") } }),
-);
-```
-
-## Custom behavior
-
-Sift works like MongoDB out of the box, but you're also able to modify the behavior to suite your needs.
-
-#### Custom operations
-
-You can register your own custom operations. Here's an example:
-
-```javascript
-import sift, { createEqualsOperation } from "sift";
-
-var filter = sift(
-  {
-    $customMod: 2,
-  },
-  {
-    operations: {
-      $customMod(params, ownerQuery, options) {
-        return createEqualsOperation(
-          (value) => value % params !== 0,
-          ownerQuery,
-          options,
-        );
-      },
-    },
-  },
-);
-
-[1, 2, 3, 4, 5].filter(filter); // [1, 3, 5]
-```
-
-#### Custom equality
-
-`compare` changes how sift decides two values are equal, everywhere it checks equality: `{ field: value }`, `$eq`, `$ne`, `$in`, `$nin` and `$all`, including inside `$elemMatch`, `$not`, `$and`, `$or` and `$nor`. It's called with the query value and the item value. Dates (including those in arrays) are converted to timestamps first, and objects with a `toJSON` method to its result; values nested inside plain objects are passed as they are.
-
-```javascript
-import sift from "sift";
-
-const caseInsensitive = (a, b) =>
-  String(a).toLowerCase() === String(b).toLowerCase();
-
-[{ name: "Craig" }, { name: "Tim" }].filter(
-  sift({ name: { $in: ["craig"] } }, { compare: caseInsensitive }),
-); // [{ name: "Craig" }]
-```
-
-`compare` also receives arrays and plain objects for exact matches like `{ tags: ["a", "b"] }`, so handle those if your queries use them. A custom `$eq` operation only replaces the explicit `$eq` operator, not equality in general.
-
-#### Omitting built-in operations
-
-You can create a filter function that omits the built-in operations like so:
-
-```javascript
-import { createQueryTester, $in, $all, $nin, $lt } from "sift";
-const test = createQueryTester(
-  {
-    $eq: 10,
-  },
-  { operations: { $in, $all, $nin, $lt } },
-);
-
-[1, 2, 3, 4, 10].filter(test);
-```
-
-For bundlers like `Webpack` and `Rollup`, operations that aren't used are omitted from application bundles via tree-shaking.
+Punycode.js is available under the [MIT](https://mths.be/mit) license.
